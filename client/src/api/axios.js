@@ -1,7 +1,8 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'http://localhost:5000/api', // Match backend port
+  // Use Vercel's environment variable in production, fallback to localhost for development
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api', 
 });
 
 // Request interceptor to add the auth token header
