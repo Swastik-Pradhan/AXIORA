@@ -3,13 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MdClose } from 'react-icons/md';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-
-const CATEGORIES = [
-  'Food & Dining', 'Transportation', 'Shopping', 'Entertainment',
-  'Bills & Utilities', 'Healthcare', 'Education', 'Travel',
-  'Groceries', 'Rent', 'Insurance', 'Savings', 'Investments',
-  'Personal Care', 'Gifts & Donations', 'Other'
-];
+import CategorySelect from './CategorySelect';
+import { CATEGORIES } from '../utils/categories';
 
 const BudgetModal = ({ isOpen, onClose, onSaved, budget = null, month, year }) => {
   const [formData, setFormData] = useState({
@@ -65,7 +60,8 @@ const BudgetModal = ({ isOpen, onClose, onSaved, budget = null, month, year }) =
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className="bg-white dark:bg-dark-card w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col"
+          transition={{ duration: 0.2 }}
+          className="bg-white dark:bg-dark-card w-full max-w-md rounded-2xl shadow-xl flex flex-col max-h-[90vh]"
         >
           <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-dark-border">
             <h2 className="text-xl font-bold text-slate-800 dark:text-white">
@@ -79,24 +75,28 @@ const BudgetModal = ({ isOpen, onClose, onSaved, budget = null, month, year }) =
             </button>
           </div>
 
-          <div className="p-6">
+          <div className="p-6 overflow-y-auto flex-1 min-h-0">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Category
                 </label>
-                <select
-                  name="category"
-                  required
-                  value={formData.category}
-                  onChange={handleChange}
-                  className="input"
-                  disabled={!!budget} // Cannot change category of an existing budget easily
-                >
-                  {CATEGORIES.map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
+                {budget ? (
+                  <input
+                    type="text"
+                    disabled
+                    value={formData.category}
+                    className="input bg-slate-100 dark:bg-slate-800 opacity-70 cursor-not-allowed"
+                  />
+                ) : (
+                  <CategorySelect
+                    name="category"
+                    required
+                    value={formData.category}
+                    onChange={handleChange}
+                    categories={CATEGORIES}
+                  />
+                )}
                 {!!budget && (
                   <p className="text-xs text-slate-500 mt-1">Delete budget to change category</p>
                 )}
@@ -117,7 +117,7 @@ const BudgetModal = ({ isOpen, onClose, onSaved, budget = null, month, year }) =
                     value={formData.limit}
                     onChange={handleChange}
                     className="input pl-8"
-                    placeholder="500"
+                    placeholder="5000"
                   />
                 </div>
               </div>

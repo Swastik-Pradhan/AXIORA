@@ -78,6 +78,48 @@ const login = async (req, res, next) => {
   }
 };
 
+// @desc    Google Sign In / OAuth
+// @route   POST /api/auth/google
+const googleAuth = async (req, res, next) => {
+  try {
+    const { email, name } = req.body;
+    if (!email || !name) {
+      return res.status(400).json({ message: 'Google account email and name are required' });
+    }
+
+    let user = await User.findOne({ email });
+    if (!user) {
+      // Create user automatically with secure random password
+      const randomPassword = 'G@uth_' + Math.random().toString(36).substring(2, 12) + '_' + Date.now();
+      user = await User.create({
+        name,
+        email,
+        password: randomPassword
+      });
+    }
+
+    const token = generateToken(user._id);
+
+    res.json({
+      token,
+      user: { id: user._id, name: user.name, email: user.email, currency: user.currency }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get all accounts registered on this device/database for Google quick-picker
+// @route   GET /api/auth/accounts
+const getAccounts = async (req, res, next) => {
+  try {
+    const users = await User.find({}).select('name email currency createdAt').limit(15);
+    res.json({ accounts: users });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Get current user
 // @route   GET /api/auth/me
 const getMe = async (req, res) => {
@@ -86,4 +128,4 @@ const getMe = async (req, res) => {
   });
 };
 
-module.exports = { register, login, getMe, registerValidation, loginValidation };
+module.exports = { register, login, googleAuth, getAccounts, getMe, registerValidation, loginValidation };

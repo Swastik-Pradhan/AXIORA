@@ -8,8 +8,8 @@ const MonthlyBarChart = ({ data }) => {
   
   if (!data || data.length === 0) {
     return (
-      <div className="h-64 flex items-center justify-center text-slate-500 dark:text-slate-400">
-        <p>Not enough data to show trends</p>
+      <div className="h-72 flex items-center justify-center text-slate-500 dark:text-slate-400">
+        <p className="text-sm">Not enough data to show trends</p>
       </div>
     );
   }
@@ -22,9 +22,9 @@ const MonthlyBarChart = ({ data }) => {
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-white dark:bg-slate-800 p-3 shadow-lg rounded-lg border border-slate-200 dark:border-slate-700">
+        <div className="bg-white dark:bg-slate-800 p-3 shadow-lg rounded-xl border border-slate-200 dark:border-slate-700">
           <p className="font-medium text-slate-800 dark:text-white mb-1">{label}</p>
-          <p className="text-primary-600 dark:text-primary-400 font-bold">
+          <p className="text-primary-600 dark:text-primary-400 font-bold text-base">
             ₹{payload[0].value.toFixed(2)}
           </p>
         </div>
@@ -34,8 +34,8 @@ const MonthlyBarChart = ({ data }) => {
   };
 
   return (
-    <div className="h-72 w-full">
-      <ResponsiveContainer width="100%" height="100%">
+    <div className="h-72 w-full min-h-[288px] min-w-[200px]">
+      <ResponsiveContainer width="99%" height={288}>
         <BarChart
           data={formattedData}
           margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
@@ -61,10 +61,16 @@ const MonthlyBarChart = ({ data }) => {
           <Tooltip cursor={{ fill: darkMode ? '#1e293b' : '#f8fafc' }} content={<CustomTooltip />} />
           <Bar 
             dataKey="total" 
-            fill="#22c55e" 
-            radius={[4, 4, 0, 0]} 
-            maxBarSize={50}
+            fill="url(#barGradient)" 
+            radius={[6, 6, 0, 0]} 
+            maxBarSize={45}
           />
+          <defs>
+            <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#10b981" stopOpacity={0.9}/>
+              <stop offset="100%" stopColor="#059669" stopOpacity={0.7}/>
+            </linearGradient>
+          </defs>
         </BarChart>
       </ResponsiveContainer>
     </div>

@@ -3,13 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MdClose } from 'react-icons/md';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-
-const CATEGORIES = [
-  'Food & Dining', 'Transportation', 'Shopping', 'Entertainment',
-  'Bills & Utilities', 'Healthcare', 'Education', 'Travel',
-  'Groceries', 'Rent', 'Insurance', 'Savings', 'Investments',
-  'Personal Care', 'Gifts & Donations', 'Other'
-];
+import CategorySelect from './CategorySelect';
+import { CATEGORIES } from '../utils/categories';
 
 const ExpenseModal = ({ isOpen, onClose, onSaved, expense = null }) => {
   const [formData, setFormData] = useState({
@@ -72,7 +67,7 @@ const ExpenseModal = ({ isOpen, onClose, onSaved, expense = null }) => {
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
           transition={{ duration: 0.2 }}
-          className="bg-white dark:bg-dark-card w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
+          className="bg-white dark:bg-dark-card w-full max-w-md rounded-2xl shadow-xl flex flex-col max-h-[90vh]"
         >
           <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-dark-border">
             <h2 className="text-xl font-bold text-slate-800 dark:text-white">
@@ -86,7 +81,7 @@ const ExpenseModal = ({ isOpen, onClose, onSaved, expense = null }) => {
             </button>
           </div>
 
-          <div className="p-6 overflow-y-auto">
+          <div className="p-6 overflow-y-auto flex-1 min-h-0">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -112,17 +107,13 @@ const ExpenseModal = ({ isOpen, onClose, onSaved, expense = null }) => {
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Category
                 </label>
-                <select
+                <CategorySelect
                   name="category"
                   required
                   value={formData.category}
                   onChange={handleChange}
-                  className="input"
-                >
-                  {CATEGORIES.map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
+                  categories={CATEGORIES}
+                />
               </div>
 
               <div>

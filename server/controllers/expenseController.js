@@ -7,22 +7,39 @@ const expenseValidation = [
   body('date').isISO8601().withMessage('Valid date is required')
 ];
 
-// @desc    Get all expenses for user (with filters)
+// Build a reusable filter object from query params
+const buildFilter = (userId, queryParams) => {
+  const { category, startDate, endDate, search } = queryParams;
+  const filter = { user: userId };
+
+  if (category) filter.category = category;
+  if (startDate || endDate) {
+    filter.date = {};
+    if (startDate) filter.date.$gte = new Date(startDate);
+    if (endDate) filter.date.$lte = new Date(endDate);
+  }
+  if (search) {
+    const searchConditions = [
+      { notes: { $regex: search, $options: 'i' } },
+      { category: { $regex: search, $options: 'i' } }
+    ];
+    // If search is a number, also search by amount
+    const numSearch = parseFloat(search);
+    if (!isNaN(numSearch)) {
+      searchConditions.push({ amount: numSearch });
+    }
+    filter.$or = searchConditions;
+  }
+
+  return filter;
+};
+
+// @desc    Get all expenses for user (with filters + pagination)
 // @route   GET /api/expenses
 const getExpenses = async (req, res, next) => {
   try {
-    const { category, startDate, endDate, search, page = 1, limit = 50, sort = '-date' } = req.query;
-    const filter = { user: req.user._id };
-
-    if (category) filter.category = category;
-    if (startDate || endDate) {
-      filter.date = {};
-      if (startDate) filter.date.$gte = new Date(startDate);
-      if (endDate) filter.date.$lte = new Date(endDate);
-    }
-    if (search) {
-      filter.notes = { $regex: search, $options: 'i' };
-    }
+    const { page = 1, limit = 10, sort = '-date' } = req.query;
+    const filter = buildFilter(req.user._id, req.query);
 
     const total = await Expense.countDocuments(filter);
     const expenses = await Expense.find(filter)
@@ -35,8 +52,27 @@ const getExpenses = async (req, res, next) => {
       pagination: {
         total,
         page: Number(page),
-        pages: Math.ceil(total / limit)
+        pages: Math.ceil(total / limit),
+        limit: Number(limit)
       }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Export all expenses matching filters (NO pagination)
+// @route   GET /api/expenses/export
+const exportExpenses = async (req, res, next) => {
+  try {
+    const { sort = '-date' } = req.query;
+    const filter = buildFilter(req.user._id, req.query);
+
+    const expenses = await Expense.find(filter).sort(sort);
+
+    res.json({
+      expenses,
+      total: expenses.length
     });
   } catch (error) {
     next(error);
@@ -97,10 +133,42 @@ const deleteExpense = async (req, res, next) => {
   }
 };
 
+// @desc    Bulk delete expenses
+// @route   POST /api/expenses/bulk-delete
+const bulkDeleteExpenses = async (req, res, next) => {
+  try {
+    const { ids } = req.body;
+    if (!ids || !Array.isArray(ids) || ids.length === 0) {
+      return res.status(400).json({ message: 'No expense IDs provided' });
+    }
+
+    const result = await Expense.deleteMany({
+      _id: { $in: ids },
+      user: req.user._id
+    });
+
+    res.json({ 
+      message: `${result.deletedCount} expense(s) deleted`,
+      deletedCount: result.deletedCount 
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Get categories list
 // @route   GET /api/expenses/categories
 const getCategories = (req, res) => {
   res.json({ categories: Expense.CATEGORIES || require('../models/Expense').CATEGORIES });
 };
 
-module.exports = { getExpenses, createExpense, updateExpense, deleteExpense, getCategories, expenseValidation };
+module.exports = { 
+  getExpenses, 
+  exportExpenses,
+  createExpense, 
+  updateExpense, 
+  deleteExpense, 
+  bulkDeleteExpenses,
+  getCategories, 
+  expenseValidation 
+};
